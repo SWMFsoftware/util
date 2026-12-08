@@ -116,11 +116,14 @@ module EEE_ModMagCone
   real :: EjectaTemperature = 0.0           ! normalized code units
   real :: EjectaTemperatureDim = 5.0e4      ! [K]
   !$acc declare create(Beta0, EjectaTemperature, EjectaTemperatureDim)
+  real :: rCenterInvSi
+  !$acc declare create(rCenterInvSi)
 contains
   !============================================================================
   subroutine mc18_init
 
     use ModCoordTransform, ONLY: cross_product
+    
     !--------------------------------------------------------------------------
     ! Solve boundary condition j1(Alpha0R0)/Alpha0R0 = Beta0.
     ! For force-free (UseBeta0=F), Beta0=0 and Alpha0R0 is
@@ -199,9 +202,9 @@ contains
     end if
 
     EjectaTemperature = EjectaTemperatureDim*Io2No_V(UnitTemperature_)
-
+    rCenterInvSi = 1/norm2(XyzCmeCenterSi_D)
     !$acc update device(Alpha0R0, Alpha0, XyzCenterConf_D, bConf_D, bAmbientConf_D)
-    !$acc update device(uCmeSi, B0, R0, UseImageDipoles)
+    !$acc update device(uCmeSi, B0, R0, UseImageDipoles, rCenterInvSi)
     !$acc update device(iHelicity, C0, mDip_D, mRadDip_D, mHorDip_D)
     !$acc update device(UseBeta0, Beta0, EjectaTemperature)
 
@@ -437,7 +440,7 @@ contains
     real :: PhiInv
     !--------------------------------------------------------------------------
     if(UseMagCone)then
-       PhiInv = 1.0/(1.0 + (TimeNow - tStartCme)*uCmeSi*rCmeApexInvSi)
+       PhiInv = 1.0/(1.0 + (TimeNow - tStartCme)*uCmeSi*rCenterInvSi)
     else
        PhiInv = 1.0
     end if
@@ -475,7 +478,7 @@ contains
        if(present(u_D) .and. UseMagCone)then
           u_D = XyzIn_D*PhiInv  &
                *No2Si_V(UnitX_) &
-               *uCmeSi*rCmeApexInvSi
+               *uCmeSi*rCenterInvSi
        end if
 
     else
